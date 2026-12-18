@@ -33,8 +33,14 @@ export function settings(input: SettingsInput): Settings {
     fail('Enter a meal time.')
   const headcount = count(input.headcount)
   if (headcount > 20) fail('Gatherings are limited to 20 people.')
+  if (input.targets !== undefined && (!input.targets || typeof input.targets !== 'object' ||
+      Array.isArray(input.targets) || Object.keys(input.targets).some(key => !categories.some(c => c === key))))
+    fail('Choose serving targets for the listed courses.')
   const targets = {} as Settings['targets']
-  for (const c of categories) targets[c] = count(input.targets?.[c] ?? headcount, 0)
+  for (const c of categories) {
+    const target = input.targets?.[c]
+    targets[c] = target === undefined ? headcount : count(target, 0)
+  }
   return { title: label(input.title), mealTime: input.mealTime, headcount, targets }
 }
 
@@ -71,6 +77,7 @@ export function applyAction(state: State, a: Action): State {
       next.backups = next.backups.filter(other)
       break
     case 'release': {
+      if (!dishes.some(d => d.id === a.dishId)) fail('Unknown dish.')
       const claim = next.claims.find(c => c.dishId === a.dishId)
       if (!claim) fail('Already released.', 409)
       if (claim.memberId !== id) fail('Only the owner can release this dish.', 403)
@@ -89,6 +96,8 @@ export function applyAction(state: State, a: Action): State {
         const offer = next.backups.find(b => b.memberId === id)
         if (!offer || offer.category !== dish.category || servings > offer.remaining)
           return fail('Choose a dish and quantity within your offer.')
+        if (!deriveBoard(state).courses.some(c => c.category === dish.category && c.shortage > 0))
+          fail('This gap is already covered. Refresh the menu.', 409)
         offer.remaining -= servings
         if (!offer.remaining) next.backups = next.backups.filter(other)
       }
