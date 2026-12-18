@@ -1,0 +1,71 @@
+:root {
+  --pine:#12473d;
+  --ink:#153a32;
+  --rust:#983a23;
+  --line:#e2dac9;
+  --milk:#fffdfa;
+  --pad:clamp(16px,4vw,30px);
+}
+* { box-sizing:border-box }
+body {
+  margin:0; color:var(--ink); font:16px/1.5 system-ui,sans-serif;
+  background:radial-gradient(ellipse at top right,#fff2d7,transparent 65%),#f5f2e8;
+  min-height:100vh; overflow-wrap:anywhere;
+}
+main { max-width:744px; margin:auto; padding:18px clamp(12px,4vw,28px) 60px }
+header,.joined,.claim,.course,.hero { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap }
+header { margin:4px 0 22px; color:var(--pine); font:bold 29px Georgia; letter-spacing:-1.4px }
+header span { font:700 11px system-ui; text-transform:uppercase; letter-spacing:1.6px; color:var(--rust) }
+h1,h2 { font-family:Georgia,serif; line-height:1.12; margin:0; letter-spacing:-.035em }
+h1 { font-size:clamp(29px,6.8vw,48px); text-wrap:balance }
+h2 { font-size:clamp(21px,4vw,25px) }
+p { margin:8px 0 12px }
+fieldset { margin:0; padding:0; border:0; min-width:0 }
+section,details { background:var(--milk); border:1px solid var(--line); border-radius:18px; margin:14px 0; padding:var(--pad); box-shadow:0 4px 12px #6e472008 }
+details { padding:10px var(--pad); margin:9px 0 }
+summary,button { cursor:pointer; font-weight:650 }
+summary { padding:10px 0 }
+.create { padding:0; margin-top:0; box-shadow:0 12px 40px #5a3b1812 }
+.create .settings { padding:var(--pad) }
+.hero {
+  background:radial-gradient(circle at 88% 40%,#216354,transparent 45%),var(--pine);
+  color:#fff7df; border-radius:18px; padding:var(--pad); flex-wrap:nowrap;
+}
+.hero p { font-size:14px; margin:10px 0 0; color:#ebecd8 }
+.create .hero { border-radius:18px 18px 0 0 }
+.table-art { width:28%; max-width:165px; flex:none }
+.settings h2 { border-top:1px solid var(--line); margin-top:18px; padding-top:20px }
+.settings p,details p,aside p,.joined,.claim { font-size:14px }
+.settings p { color:#495d55 }
+label { display:block; font-size:14px; font-weight:600; min-width:0; margin:6px 0 }
+input,select,button { font:inherit; font-size:16px; min-height:46px; border-radius:10px; padding:9px 12px; max-width:100% }
+input,select { font-weight:400; display:block; width:100%; min-width:0; border:1px solid #abb7b0; background:white; color:var(--ink); margin-top:5px }
+input::placeholder { color:#65726d }
+button { background:var(--pine); color:white; border:none; font-weight:600; margin:6px 0 }
+button:disabled { opacity:.6; cursor:wait }
+button:enabled:hover { filter:brightness(1.18) }
+:focus-visible { outline:3px solid #cc6500; outline-offset:2px }
+.settings button { width:100%; margin:18px 0 0 }
+button.quiet { background:transparent; color:var(--rust); text-decoration:underline; text-underline-offset:4px }
+.joined { margin:10px 0 }
+.claim { padding:10px 0; border-bottom:1px solid var(--line) }
+.claim strong { font-size:16px }
+.covered,.course span { color:#125543; background:#daf0df }
+.covered { margin-top:20px; padding:16px; border-radius:12px }
+.course span { font:700 14px system-ui; letter-spacing:0; padding:6px 12px; border-radius:20px }
+.short .course span { color:var(--rust); background:#ffe3cf }
+.meter { height:6px; background:#ede8e0; margin-top:12px; border-radius:5px }
+.meter div { height:100%; background:#23745b; border-radius:inherit }
+.short .meter div { background:#ca5f31 }
+aside { background:#fff0dd; border-radius:12px; margin-top:12px; padding:14px }
+aside button { background:var(--rust) }
+.grid,.row { display:grid; gap:10px; grid-template-columns:1fr 1fr; align-items:end }
+.row { grid-template-columns:minmax(0,1fr) 84px; margin-top:12px }
+.row button { grid-column:1/-1; margin:0 }
+[role=status]:not(:empty) { position:sticky; z-index:1; top:6px; margin-bottom:12px; background:#263d38; color:white; border-radius:10px; padding:12px }
+@media(min-width:560px) {
+  .pair { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:16px }
+  .grid { grid-template-columns:repeat(4,1fr) }
+  .row { grid-template-columns:minmax(0,1fr) 96px auto }
+  .row button { grid-column:auto; margin:6px 0 }
+}
