@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { categories, dishes, gapMessage, type Board, type Settings } from '../../backend/src/rules'
+import { categories, dishes, gapMessage } from '../../backend/src/rules'
+import type {
+  ActionRequest, ActionResponse, ApiError, Board, BoardResponse, CreateRequest,
+  CreateResponse, Session, Settings, SettingsInput
+} from '../../shared/contracts'
 import { origin } from './api.json'
 import './style.css'
 
@@ -24,12 +28,12 @@ function WinterTable() {
   </svg>
 }
 
-function SettingsForm({initial, save}: {initial?:Settings; save:(settings:object,name?:string)=>void}) {
+function SettingsForm({initial, save}: {initial?:Settings; save:(settings:SettingsInput,name:string)=>void}) {
   const [size,setSize] = useState(String(initial?.headcount ?? 12))
   function submit(e:FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
-    save({title:f.get('title'), mealTime:f.get('time'), headcount:Number(size),
+    save({title:String(f.get('title')), mealTime:String(f.get('time')), headcount:Number(size),
       targets:Object.fromEntries(categories.map(c=>[c,Number(f.get(c) || size)]))},
       String(f.get('name') || ''))
   }
@@ -52,7 +56,7 @@ function SettingsForm({initial, save}: {initial?:Settings; save:(settings:object
 }
 
 function App() {
-  const [session,setSession] = useState(()=>JSON.parse(localStorage.getItem(sessionKey(code)) || 'null'))
+  const [session,setSession] = useState<Session|null>(()=>JSON.parse(localStorage.getItem(sessionKey(code)) || 'null'))
   const [board,setBoard] = useState<Board>()
   const [notice,setNotice] = useState('')
   const [pending,setPending] = useState(false)
@@ -69,9 +73,10 @@ function App() {
     const request = ++seq.current
     try {
       const res = await fetch(origin+path)
-      const data = await res.json()
+      const data: BoardResponse | ApiError['body'] = await res.json()
       if(request !== seq.current) return
-      if(!res.ok) throw Error(data.message)
+      if('message' in data) throw Error(data.message)
+      if(!res.ok) throw Error('Could not refresh.')
       update(data.board)
     } catch {
       if(request === seq.current) setStale(true)
@@ -87,7 +92,7 @@ function App() {
     },5000)
     return ()=>clearInterval(timer)
   },[])
-  async function send(action:Record<string,unknown>) {
+  async function send(action:CreateRequest|ActionRequest) {
     if(saving.current || stale) return
     saving.current = true
     seq.current++
@@ -95,24 +100,26 @@ function App() {
     setPending(true)
     setNotice('')
     try {
-      const res = await fetch(origin+path+(code?'/actions':''),{
+      const change = 'type' in action
+      const res = await fetch(origin+path+(change?'/actions':''),{
         method:'POST',
-        headers:{'Content-Type':'application/json',...(session?{Authorization:'Bearer '+session.token}:{})},
-        body:JSON.stringify({...action,expectedVersion:board?.version})
+        headers:{'Content-Type':'application/json',...(change && action.type!=='join' && session?{Authorization:'Bearer '+session.token}:{})},
+        body:JSON.stringify(change ? {...action,expectedVersion:board?.version} : action)
       })
-      const data = await res.json()
-      if(!res.ok) {
-        if(data.board) update(data.board)
+      const data: CreateResponse | ActionResponse | ApiError['body'] = await res.json()
+      if('message' in data) {
+        if('board' in data) update(data.board)
         if(res.status===401) {
           localStorage.removeItem(sessionKey(code))
           setSession(null)
         }
         throw Error(data.message)
       }
-      if(data.token) {
+      if(!res.ok) throw Error('Check the board.')
+      if('token' in data) {
         localStorage.setItem(sessionKey(data.board.code),JSON.stringify({token:data.token,memberId:data.memberId}))
         location.assign(invite(data.board.code))
-      } else if(action.type==='leave') {
+      } else if(change && action.type==='leave') {
         localStorage.removeItem(sessionKey(code))
         location.assign('/')
       } else {
@@ -150,7 +157,7 @@ function App() {
       </div><WinterTable/></div>
       {!me ? <section><form onSubmit={e=>{
         e.preventDefault()
-        void send({type:'join',name:new FormData(e.currentTarget).get('name')})
+        void send({type:'join',name:String(new FormData(e.currentTarget).get('name'))})
       }}><label>Your name<input required name="name" maxLength={120}/></label><button>Join gathering</button></form></section> :
       <>
         <div className="joined"><span>Joined as {me.name} · {me.role}</span>
@@ -168,7 +175,8 @@ function App() {
           <form key={offer?.category} onSubmit={e=>{
             e.preventDefault()
             const f=new FormData(e.currentTarget)
-            void send({type:'offerBackup',category:f.get('category'),capacity:Number(f.get('capacity'))})
+            const category = categories.find(c=>c===f.get('category'))
+            if(category) void send({type:'offerBackup',category,capacity:Number(f.get('capacity'))})
           }}>
             <label>Course<select name="category" defaultValue={offer?.category}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
             <label>Extra servings<input type="number" required min="1" name="capacity"/></label>
@@ -189,7 +197,7 @@ function App() {
           return <form key={choices.map(d=>d.id).join(',')} className="row" onSubmit={e=>{
             e.preventDefault()
             const f=new FormData(e.currentTarget)
-            void send({type:backup?'acceptBackup':'claim',dishId:f.get('dishId'),servings:Number(f.get('servings'))})
+            void send({type:backup?'acceptBackup':'claim',dishId:String(f.get('dishId')),servings:Number(f.get('servings'))})
           }}>
             <label>Dish<select required name="dishId" defaultValue=""><option value="" disabled>Choose dish</option>{choices.map(d=>
               <option key={d.id} value={d.id}>{d.name}{owner(d.id)?' (add more)':''}</option>)}</select></label>
