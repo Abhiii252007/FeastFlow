@@ -3,12 +3,19 @@
   "private": true,
   "scripts": {
     "dev": "vite frontend",
+    "seed:demo": "tsx backend/test/seed-demo.ts",
+    "test:ui": "tsx backend/test/browser.ts",
+    "dev:api": "tsx backend/dev-server.ts",
+    "dev:db": "tsx backend/dev-db.ts",
+    "test:http": "tsx backend/test/collision.ts http://127.0.0.1:5173 && tsx backend/test/release-http.ts",
     "test": "tsx --test backend/test/*.test.ts",
     "build": "tsc --noEmit && esbuild backend/src/handler.ts --bundle --platform=node --target=node22 --outfile=backend/dist/handler.js && vite build frontend"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1193.0",
     "@aws-sdk/lib-dynamodb": "^3.1193.0",
+    "@fontsource/mukta": "^5.3.1",
+    "@fontsource/yatra-one": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -18,6 +25,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "vite": "^7.3.8"

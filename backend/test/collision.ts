@@ -18,7 +18,7 @@ async function run(base: string) {
     return { status: res.status, data: await res.json() as T }
   }
   const created = await request<CreateResponse>(events, {
-    name: 'Asha', settings: { title: 'Winter collision check', headcount: 12, mealTime: '2026-12-20T18:00' }
+    name: 'Asha', settings: { title: 'Winter collision check', headcount: 12, venue:'Rose Terrace', mealTime: '2026-12-20T18:00' }
   })
   assert.equal(created.status, 200)
   const url = events + '/' + created.data.code

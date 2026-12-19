@@ -1,4 +1,5 @@
 node_modules/
+.dynamodb-local/
 dist/
 .aws-sam/
 samconfig.toml

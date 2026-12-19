@@ -9,6 +9,11 @@ const db = DynamoDBDocumentClient.from(new DynamoDBClient(
   process.env.AWS_SAM_LOCAL ? { endpoint: 'http://host.docker.internal:8000' } : {}
 ))
 const TableName = process.env.TABLE_NAME!
+function venue(value: unknown) {
+  if (typeof value !== 'string' || !value.trim() || value.length > 80)
+    throw new RuleError(400, 'Enter a venue of 1–80 characters.')
+  return value.trim()
+}
 const hash = (token: string) => createHash('sha256').update(token).digest('hex')
 const reply = (statusCode: number, data: ApiRoutes[keyof ApiRoutes]['response'] | ApiError['body']) => ({
   statusCode, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
@@ -56,7 +61,8 @@ export async function handle(event: Request, store: {load: typeof load; save: ty
       if (typeof body.name !== 'string' || !body.name.trim() || body.name.length > 120)
         throw new RuleError(400, 'Enter a host name.')
       const state: State = {
-        code: randomBytes(16).toString('base64url'), version: 1, settings: settings(body.settings),
+        code: randomBytes(16).toString('base64url'), version: 1,
+        settings: { ...settings(body.settings), venue: venue(body.settings.venue) },
         members: [{ id, name: body.name.trim(), role: 'host', tokenHash: hash(token) }],
         backups: [], claims: []
       }
@@ -90,6 +96,7 @@ export async function handle(event: Request, store: {load: typeof load; save: ty
       const next = applyAction(current, {
         ...body, memberId: joining ? id : actor!.id, tokenHash: hash(token)
       })
+      if (body.type === 'updateSettings') next.settings.venue = venue(body.settings.venue)
       if (await store.save(next, current.version)) return reply(200, {
         board: deriveBoard(next), ...(joining ? { token, memberId: id } : {})
       })

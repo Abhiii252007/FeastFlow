@@ -4,7 +4,7 @@ import { applyAction, deriveBoard, gapMessage, settings, dishes, type State } fr
 
 const state: State = {
   code:'winter', version:1,
-  settings: settings({ title:'Lohri', mealTime:'2026-12-20T17:30', headcount:12,
+  settings: settings({ title:'Lohri', venue:'Rose Terrace', mealTime:'2026-12-20T17:30', headcount:12,
     targets:{Starters:0,Mains:12,Desserts:0,Drinks:0} }),
   members:['host','asha','noor','ravi'].map(id=>({id,name:id,tokenHash:'hidden',role:id==='host'?'host':'guest'})),
   claims:[],backups:[]
@@ -69,7 +69,7 @@ test('recovery suggestions track category, current gap and remaining capacity',(
   assert.equal(mains(covered).total,12)
 })
 test('settings default omitted targets to headcount, preserve zero and reject invalid targets',()=>{
-  const input = {...state.settings, targets:{Drinks:0}}
+  const input = {...state.settings, venue:'Rose Terrace', targets:{Drinks:0}}
   const updated = applyAction(state,{type:'updateSettings',memberId:'host',settings:input})
   assert.deepEqual(updated.settings.targets,{Starters:12,Mains:12,Desserts:12,Drinks:0})
   for (const targets of [null,[],{Mains:null},{Mains:-1},{Mains:0.5},{Sides:1}])
@@ -87,7 +87,7 @@ test('ownership, host and category restrictions',()=>{
   assert.throws(()=>applyAction(first,{type:'release',memberId:'ravi',dishId:rice}),/owner/)
   assert.equal(first.claims[0].memberId,'asha')
   assert.throws(()=>applyAction(state,{type:'leave',memberId:'host'}),/cannot leave/)
-  assert.throws(()=>applyAction(state,{type:'updateSettings',settings:state.settings,memberId:'ravi'}),/host/)
+  assert.throws(()=>applyAction(state,{type:'updateSettings',settings:{...state.settings,venue:'Rose Terrace'},memberId:'ravi'}),/host/)
   assert.throws(()=>accept(ready,1,'dessert-kheer'),/offer/)
   assert.throws(()=>accept(ready,9),/offer/)
   assert.equal(ready.backups[0].remaining,8)

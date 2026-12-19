@@ -33,7 +33,7 @@ One category per dish, a stable dish ID, and one owner per dish per event. A gue
 
 | Screen | What the user can do | Acceptance condition |
 | --- | --- | --- |
-| Create gathering | Enter title, meal time, headcount and serving targets for starters, mains, desserts and drinks. Share an invite link. | Each target defaults to headcount and can be changed independently, including zero. Only the host can change settings. |
+| Create gathering | Enter title, meal time, venue (required string, 1–80 characters), headcount and serving targets for starters, mains, desserts and drinks. Share an invite message with the date, time, venue and link. | Each target defaults to headcount and can be changed independently, including zero. Only the host can change settings. A blank venue is invalid on create and edit. |
 | Join and view menu | Join by name, see category totals, dish owners and outstanding gaps. | The board shows text such as “Mains 4 of 12 · 8 short” without relying on colour. |
 | Claim a dish | Choose an open dish and a positive whole number of servings. | After a successful save, the owner and totals update. A competing claim gets a clear explanation and refreshed alternatives. |
 | Offer backup | Select one category and the maximum extra servings available. Revoke the offer if plans change. | The host sees willing backups. No pledged total changes. |
@@ -67,7 +67,7 @@ Not used on purpose: Cognito (own tokens keep scope small), EventBridge and SNS 
 
 ### Data model
 
-One DynamoDB item per gathering. The partition key is the invite code. The item holds `version`, `settings` (title, meal time, headcount, targets), `members` (ID, display name, role, token hash), `claims` (dish ID, member ID, servings), `backups` (member ID, category, remaining capacity) and an optional `expiresAt` for automatic cleanup. A group of 20 stays far below the item size limit.
+One DynamoDB item per gathering. The partition key is the invite code. The item holds `version`, `settings` (title, meal time, venue, headcount, targets), `members` (ID, display name, role, token hash), `claims` (dish ID, member ID, servings), `backups` (member ID, category, remaining capacity) and an optional `expiresAt` for automatic cleanup. A group of 20 stays far below the item size limit.
 
 ### Code structure
 

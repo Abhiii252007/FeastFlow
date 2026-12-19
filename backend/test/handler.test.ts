@@ -25,12 +25,22 @@ async function fixture() {
     const response=await handle(event,store)
     return {status:response.statusCode,...JSON.parse(response.body)}
   }
-  const host=await request({name:'Alex',settings:{title:'Lohri',headcount:12,mealTime:'2026-12-20T12:00'}})
+  const host=await request({name:'Alex',settings:{title:'Lohri',headcount:12,venue:'Rose Terrace', mealTime:'2026-12-20T12:00'}})
   const guest=await request({type:'join',name:'Alex'})
   assert.equal(guest.board.courses[0].target,12)
   return {request,host,guest,block(){busy=true;writes=0},writes:()=>writes,record:()=>item!}
 }
 const claim={type:'claim',dishId:'main-veg-biryani',servings:8,expectedVersion:2}
+test('venue is required and editable only by the host, at most 80 characters',async()=>{
+  const {host,guest,request}=await fixture()
+  assert.equal(host.board.settings.venue,'Rose Terrace')
+  const edit=(venue:unknown)=>({type:'updateSettings',settings:{...host.board.settings,venue}})
+  for(const bad of [undefined,123,' ','a'.repeat(81)])
+    assert.equal((await request(edit(bad),host.token)).status,400)
+  assert.equal((await request(edit('Courtyard'),guest.token)).status,403)
+  assert.equal((await request(edit('a'.repeat(80)),host.token)).status,200)
+  assert.equal((await request()).board.settings.venue,'a'.repeat(80))
+})
 test('simultaneous identical claims give 200 and 409 with refreshed board',async()=>{
   const {request,host,guest,writes}=await fixture()
   const results=await Promise.all([request(claim,host.token),request(claim,guest.token)])

@@ -1,4 +1,8 @@
 import { defineConfig } from 'vite'
 export default defineConfig({
-  server: { fs: { allow: ['..'] }, proxy: { '/events': 'http://localhost:3000' } }
+  server: {
+    host: '127.0.0.1', port: 5173, strictPort: true,
+    fs: { allow: ['..'] },
+    proxy: { '/events': 'http://127.0.0.1:3000' }
+  }
 })

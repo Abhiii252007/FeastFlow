@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["backend/src", "backend/test", "frontend/src"]
+  "include": ["backend/src", "backend/test", "backend/dev-*.ts", "frontend/src"]
 }

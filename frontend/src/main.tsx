@@ -6,6 +6,12 @@ import type {
   CreateResponse, Session, Settings, SettingsInput
 } from '../../shared/contracts'
 import { origin } from './api.json'
+import {Banner} from './Banner'
+import {EventDetails, Stepper, useConfirmation, coveredMessage, type Ask} from './Gathering'
+import '@fontsource/yatra-one/latin-400.css'
+import '@fontsource/mukta/latin-400.css'
+import '@fontsource/mukta/latin-600.css'
+import '@fontsource/mukta/latin-700.css'
 import './style.css'
 
 const code = new URLSearchParams(location.search).get('event') || ''
@@ -13,35 +19,24 @@ const path = '/events' + (code ? '/' + encodeURIComponent(code) : '')
 const invite = (value:string) => location.origin + '/?event=' + encodeURIComponent(value)
 const sessionKey = (value:string) => 'feast:' + value
 
-function WinterTable() {
-  return <svg className="table-art" viewBox="0 0 180 138" aria-hidden="true">
-    <ellipse cx="96" cy="119" rx="73" ry="9" fill="#092e27"/>
-    <g stroke="#fff3d3" strokeWidth="4" fill="none" strokeLinecap="round">
-      <path d="M82 48c15-16-16-22 0-37M104 47c13-11-12-17 0-29M61 50c12-10-10-15 0-24"/>
-    </g>
-    <path fill="#ef8055" d="M22 71h135q-3 37-45 47H68Q29 109 22 71"/>
-    <ellipse cx="89" cy="70" rx="68" ry="15" fill="#fff1c9"/>
-    <ellipse cx="89" cy="71" rx="59" ry="10" fill="#f7b63e"/>
-    <path d="M89 72q-15 0-18-10 13-1 18 10 4-14 19-13-6 13-19 13" fill="#196549"/>
-    <path d="M40 92q50 19 99 0" fill="none" stroke="#ffe3ac" strokeWidth="4" strokeDasharray="4 6"/>
-    <path d="m145 15 4 12 11 4-11 4-4 12-4-12-11-4 11-4zm-117 20 3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#ffcb62"/>
-  </svg>
-}
-
-function SettingsForm({initial, save}: {initial?:Settings; save:(settings:SettingsInput,name:string)=>void}) {
+function SettingsForm({initial, save, ask}: {ask:Ask;initial?:Settings; save:(settings:SettingsInput,name:string)=>void}) {
   const [size,setSize] = useState(String(initial?.headcount ?? 12))
   function submit(e:FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
-    save({title:String(f.get('title')), mealTime:String(f.get('time')), headcount:Number(size),
-      targets:Object.fromEntries(categories.map(c=>[c,Number(f.get(c) || size)]))},
-      String(f.get('name') || ''))
+    const targets=Object.fromEntries(categories.map(c=>[c,Number(f.get(c) || size)]))
+    const commit=()=>save({title:String(f.get('title')),venue:String(f.get('venue')),
+      mealTime:String(f.get('time')),headcount:Number(size),targets}, String(f.get('name') || ''))
+    const above=categories.filter(c=>targets[c]>Number(size))
+    if(above.length) ask(above.join(', ')+' above the headcount of '+size+'. Set extra servings?',commit)
+    else commit()
   }
   return <form onSubmit={submit} className="settings">
     <div className="pair">
       {!initial && <label>Host name<input name="name" placeholder="Your name" required maxLength={120}/></label>}
       <label>Gathering title<input name="title" placeholder="Lohri dinner" required maxLength={120} defaultValue={initial?.title}/></label>
     </div>
+    <label>Venue<input name="venue" required pattern=".*\S.*" maxLength={80} placeholder="Terrace, Block A" defaultValue={initial?.venue}/></label>
     <div className="pair">
       <label>Meal time<input name="time" type="datetime-local" required defaultValue={initial?.mealTime}/></label>
       <label>People (1–20)<input type="number" min="1" max="20" required value={size} onChange={e=>setSize(e.target.value)}/></label>
@@ -56,6 +51,17 @@ function SettingsForm({initial, save}: {initial?:Settings; save:(settings:Settin
 }
 
 function App() {
+  const {ask,dialog}=useConfirmation()
+  const [editing,setEditing]=useState('')
+  const [tool,setTool]=useState<'Backup'|'Offers'|'Settings'|null|undefined>()
+  const [wide,setWide]=useState(()=>matchMedia('(min-width:900px)').matches)
+  const activeTool=tool===undefined ? (wide?'Backup':null) : tool
+  useEffect(()=>{
+    const desktop=matchMedia('(min-width:900px)')
+    const resize=()=>setWide(desktop.matches)
+    desktop.addEventListener('change',resize)
+    return ()=>desktop.removeEventListener('change',resize)
+  },[])
   const [session,setSession] = useState<Session|null>(()=>JSON.parse(localStorage.getItem(sessionKey(code)) || 'null'))
   const [board,setBoard] = useState<Board>()
   const [notice,setNotice] = useState('')
@@ -108,7 +114,18 @@ function App() {
       })
       const data: CreateResponse | ActionResponse | ApiError['body'] = await res.json()
       if('message' in data) {
-        if('board' in data) update(data.board)
+        if('board' in data) {
+          update(data.board)
+          if(change && 'dishId' in action && action.type!=='release') {
+            const taken=data.board.claims.find(c=>c.dishId===action.dishId)
+            const owner=data.board.members.find(m=>m.id===taken?.memberId)
+            if(owner && owner.id!==session?.memberId) {
+              setEditing('')
+              setNotice(dishes.find(d=>d.id===action.dishId)?.name+' was just taken by '+owner.name)
+              return
+            }
+          }
+        }
         if(res.status===401) {
           localStorage.removeItem(sessionKey(code))
           setSession(null)
@@ -124,6 +141,7 @@ function App() {
         location.assign('/')
       } else {
         update(data.board)
+        setEditing('')
         setNotice('Saved')
       }
     } catch(error) {
@@ -143,87 +161,106 @@ function App() {
   const name = (id:string)=>board?.members.find(m=>m.id===id)?.name
   const offer = board?.backups.find(b=>b.memberId===me?.id)
   return <main>
-    <header><b>FeastFlow</b><span>Winter potluck</span></header>
+    {dialog}
+    <header><b><span aria-hidden="true">✦</span> FeastFlow</b>
+      {board && <small>Version {board.version}{me && ' · '+me.name+' · '+me.role}</small>}
+    </header>
     <div role="status">{notice || (pending?'Saving…':code && !board && !stale?'Opening gathering…':'')}</div>
     {stale && <p>Board unconfirmed. <button disabled={pending} onClick={refresh}>Refresh</button></p>}
     <fieldset disabled={pending||stale}>
     {!code && <section className="create">
-      <div className="hero"><div><h1>Gather around<br/>the table</h1>
-        <p>Plan the menu together, one dish at a time.</p></div><WinterTable/></div>
-      <SettingsForm save={(settings,name)=>send({settings,name})}/></section>}
+      <Banner title="Dinner by the fire" subtitle="Plan a family gathering, one dish at a time."/>
+      <SettingsForm ask={ask} save={(settings,name)=>send({settings,name})}/>
+    </section>}
     {board && <>
-      <div className="hero"><div><h1>{board.settings.title}</h1>
-        <p>{new Date(board.settings.mealTime).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})} · {board.settings.headcount} people</p>
-      </div><WinterTable/></div>
+      <Banner title={board.settings.title} subtitle="One table, many hands. Pick a dish to bring."/>
+      <div className="layout">
+      <div className="side">
+      <EventDetails settings={board.settings} url={invite(code)} copy={host?copy:undefined}/>
       {!me ? <section><form onSubmit={e=>{
         e.preventDefault()
         void send({type:'join',name:String(new FormData(e.currentTarget).get('name'))})
       }}><label>Your name<input required name="name" maxLength={120}/></label><button>Join gathering</button></form></section> :
       <>
-        <div className="joined"><span>Joined as {me.name} · {me.role}</span>
-          {host && <button onClick={()=>copy(invite(code))}>Copy invitation</button>}
-        </div>
-        {host && <>
-          {board.backups.length > 0 && <details><summary>Volunteer offers</summary>
+        <div className="tools">
+          <div className="tabs">
+            {(['Backup','Offers','Settings'] as const).map(t=>(host || t==='Backup') &&
+              <button key={t} aria-expanded={activeTool===t} onClick={()=>setTool(activeTool===t?null:t)}>{t}</button>)}
+          </div>
+          {host && activeTool==='Offers' && <section><h2>Volunteer offers</h2>
+            {!board.backups.length && <p>No offers yet.</p>}
             {board.backups.map(b=><p key={b.memberId}>{name(b.memberId)} · {b.category} · {b.remaining} available</p>)}
-          </details>}
-          <details><summary>Gathering settings</summary>
-            <SettingsForm initial={board.settings} save={settings=>send({type:'updateSettings',settings})}/>
-          </details></>}
-        <details><summary>{offer ? 'Your backup offer · '+offer.category+' · '+offer.remaining+' left' : 'Offer backup'}</summary>
-          <p>An offer only counts toward the menu when you accept a replacement below.</p>
+          </section>}
+          {host && activeTool==='Settings' && <SettingsForm ask={ask} initial={board.settings} save={settings=>send({type:'updateSettings',settings})}/>}
+          {activeTool==='Backup' && <section>
+          <h2>{offer?'Your backup offer':'Offer backup'}</h2>
+          <p>{offer ? offer.category+' · '+offer.remaining+' servings left' : 'Offer extra servings in case someone cancels.'}</p>
           <form key={offer?.category} onSubmit={e=>{
             e.preventDefault()
             const f=new FormData(e.currentTarget)
             const category = categories.find(c=>c===f.get('category'))
-            if(category) void send({type:'offerBackup',category,capacity:Number(f.get('capacity'))})
+            const course=board.courses.find(c=>c.category===category)
+            if(!category || !course) return
+            const commit=()=>send({type:'offerBackup',category,capacity:Number(f.get('capacity'))})
+            if(!course.shortage) ask(coveredMessage(course),commit)
+            else void commit()
           }}>
             <label>Course<select name="category" defaultValue={offer?.category}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
             <label>Extra servings<input type="number" required min="1" name="capacity"/></label>
             <button>{offer?'Replace offer':'Volunteer'}</button>
           </form>
           {offer && <button className="quiet" onClick={()=>send({type:'revokeBackup'})}>Revoke offer</button>}
-        </details>
+          </section>}
+        </div>
+        {!host && <button className="quiet leave" onClick={()=>ask('Leave this gathering and release all your dishes?',()=>send({type:'leave'}),'Leave')}>Leave gathering</button>}
       </>}
+      </div>
+      <div className="board">
+      <div className="board-title"><h2>Dinner menu</h2>
       {board.covered && <h2 className="covered">All targets covered</h2>}
+      </div>
       {board.courses.map(c=>{
         const options = dishes.filter(d=>d.category===c.category)
         const owner = (id:string)=>board.claims.find(x=>x.dishId===id)
-        const open = options.filter(d=>!owner(d.id))
-        const eligible = options.filter(d=>!owner(d.id)||owner(d.id)?.memberId===me?.id)
-        function choose(backup:boolean) {
-          const choices = backup ? eligible : open
-          if(!choices.length) return <p>No open dishes.</p>
-          return <form key={choices.map(d=>d.id).join(',')} className="row" onSubmit={e=>{
-            e.preventDefault()
-            const f=new FormData(e.currentTarget)
-            void send({type:backup?'acceptBackup':'claim',dishId:String(f.get('dishId')),servings:Number(f.get('servings'))})
-          }}>
-            <label>Dish<select required name="dishId" defaultValue=""><option value="" disabled>Choose dish</option>{choices.map(d=>
-              <option key={d.id} value={d.id}>{d.name}{owner(d.id)?' (add more)':''}</option>)}</select></label>
-            <label>{backup?'Extra':'Servings'}<input type="number" name="servings" min="1" max={backup?offer?.remaining:undefined} required/></label>
-            <button>{backup?'Accept backup':'Claim dish'}</button>
-          </form>
+        const backup = offer?.category===c.category && c.shortage>0 ? offer : undefined
+        function row(d:typeof dishes[number], recovery=false) {
+          const claim=owner(d.id)
+          const mine=me && claim?.memberId===me.id
+          if(recovery && claim && !mine) return null
+          const id=(recovery?'backup-':'claim-')+d.id
+          const expanded=editing===id && (recovery || !claim)
+          return <div className="dish" data-dish={id} key={id}>
+            <div className="claim">
+              <span><strong>{d.name}</strong>
+                {claim && <small>{name(claim.memberId)} · {claim.servings} {claim.servings===1?'serving':'servings'}</small>}
+              </span>
+              {me && (recovery || !claim) && <button className="outline" aria-expanded={expanded}
+                onClick={()=>setEditing(expanded?'':id)}>{expanded?'Cancel':recovery?'Cover':'Claim'}</button>}
+              {!recovery && mine && <button className="quiet" onClick={()=>ask('Release '+d.name+'?',
+                ()=>send({type:'release',dishId:d.id}),'Release')}>Release</button>}
+            </div>
+            {expanded && <Stepper dish={d.name} course={c} ask={ask} limit={recovery?backup?.remaining:undefined}
+              submit={servings=>send({type:recovery?'acceptBackup':'claim',dishId:d.id,servings})}/>}
+          </div>
         }
         return <section key={c.category} className={c.shortage ? 'short' : ''}>
           <h2 className="course">{c.category} {c.total} of {c.target} <span>{c.shortage?c.shortage+' short':c.surplus?c.surplus+' extra':'Covered'}</span></h2>
           <div className="meter" aria-hidden="true"><div style={{width:(c.target ? Math.min(c.total/c.target,1)*100 : 100)+'%'}}/></div>
-          {options.map(d=>{
-            const claim=owner(d.id)
-            return claim && <div className="claim" key={d.id}><span><strong>{d.name}</strong><br/>{name(claim.memberId)} · {claim.servings} {claim.servings===1?'serving':'servings'}</span>
-              {me?.id===claim.memberId && <button className="quiet" onClick={()=>send({type:'release',dishId:d.id})}>Release</button>}</div>
-          })}
-          {me && choose(false)}
+          {options.map(d=>row(d))}
           {me && c.shortage>0 && <aside>
             <strong>Cover the gap</strong>
             {!c.suggestions.length && <p>No volunteers. Consider buying {c.shortage} servings.</p>}
             {c.suggestions.map(b=><p key={b.memberId}>{name(b.memberId)} can cover up to {b.remaining}</p>)}
             {host && <button onClick={()=>copy(gapMessage(c,invite(code)))}>Copy gap message</button>}
-            {offer?.category===c.category && choose(true)}
+            {backup && <details>
+              <summary>Accept a replacement · up to {backup.remaining}</summary>
+              {options.map(d=>row(d,true))}
+            </details>}
           </aside>}
         </section>
       })}
-      {me && !host && <button className="quiet" onClick={()=>send({type:'leave'})}>Leave and release all dishes</button>}
+      </div>
+      </div>
     </>}
     </fieldset>
   </main>

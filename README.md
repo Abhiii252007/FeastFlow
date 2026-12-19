@@ -14,22 +14,19 @@ npm run build
 
 Tests use pure rules and an in-memory conditional store. The build checks TypeScript and produces `backend/dist/handler.js` and `frontend/dist/`. Rebuild before running SAM after backend changes.
 
-## Run locally
+## Run locally with Java and Node
 
-Install Docker, AWS CLI and SAM CLI. Use a local test profile with dummy credentials and a region. Start DynamoDB Local in its own terminal.
+Use Java 17+, AWS CLI v2, curl and tar. Run `npm.cmd ci` once. Open three PowerShell terminals in the FeastFlow folder, then run one command in each, in order.
 
-```sh
-docker run --rm -p 8000:8000 amazon/dynamodb-local -jar DynamoDBLocal.jar -sharedDb -inMemory
-```
+1. `npm.cmd run dev:db` downloads and verifies DynamoDB Local on first use. Wait for **Gatherings ready** on port 8000.
+2. `npm.cmd run dev:api` serves the three API routes on 127.0.0.1:3000 using the Lambda handler.
+3. `npm.cmd run dev` starts Vite at http://127.0.0.1:5173. Leave the origin in `frontend/src/api.json` empty for the local proxy.
 
-In another terminal create the local table, then start the API. SAM uses the logical table ID locally. The Lambda container reaches the host through Docker Desktop's `host.docker.internal`.
+The local processes use dummy AWS credentials. No cloud login, SAM or Docker is needed. Use separate browser profiles (normal and private) to keep identities separate. Follow the sample gathering below.
 
-```sh
-aws dynamodb create-table --endpoint-url http://localhost:8000 --table-name Gatherings --attribute-definitions AttributeName=code,AttributeType=S --key-schema AttributeName=code,KeyType=HASH --billing-mode PAY_PER_REQUEST
-sam local start-api --template template.yaml
-```
+Run `npm.cmd run test:http` in another terminal while all three are running. This checks competing claims and recovery over HTTP via Vite. A separate loopback listener simulates three conditional failures for the 503 check. Copy text is verified from the returned board. Check the clipboard button manually in the host browser.
 
-Run `npm run dev` in a third terminal. Open the Vite URL. Leave `frontend/src/api.json` set to an empty origin for the local proxy. Restarting the in-memory database clears events.
+Stop the processes with Ctrl+C. Stopping the database discards all local gatherings.
 
 ## Architecture and deployment
 

@@ -2,10 +2,11 @@ export type Category = 'Starters' | 'Mains' | 'Desserts' | 'Drinks'
 export type Settings = {
   title: string
   mealTime: string
+  venue?: string // Older stored gatherings can lack a venue.
   headcount: number
   targets: Record<Category, number>
 }
-export type SettingsInput = Omit<Settings, 'targets'> & { targets?: Partial<Settings['targets']> }
+export type SettingsInput = Omit<Settings, 'targets'> & { venue: string; targets?: Partial<Settings['targets']> }
 export type PublicMember = { id: string; name: string; role: 'host' | 'guest' }
 export type Member = PublicMember & { tokenHash: string }
 export type Claim = { dishId: string; memberId: string; servings: number }
