@@ -121,6 +121,22 @@ dialog::backdrop { background:#09081edb }
   .lohri { width:54%; right:-6%; bottom:12px }
   .lights { width:180% }
 }
+@media(max-width:319px) {
+  :root { --pad:8px }
+  main { width:calc(100% - 16px) }
+  header,.claim,.tabs,.actions { flex-wrap:wrap; gap:4px }
+  header small { text-align:left }
+  .layout,.grid,.tools .grid { grid-template-columns:minmax(0,1fr) }
+  .hero { display:block; padding:32px 8px 12px }
+  .hero>div { width:100% }
+  .lohri { position:static; display:block; width:100%; max-width:160px; margin:auto }
+  h1,.date,.course { font-size:22px }
+  .event h2 { letter-spacing:1px }
+  .detail { gap:4px }
+  .counter { gap:0 }
+  .counter button { width:40px }
+  dialog { padding:8px }
+}
 @media(min-width:560px) {
   .pair { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:16px }
   .grid { grid-template-columns:repeat(4,1fr) }

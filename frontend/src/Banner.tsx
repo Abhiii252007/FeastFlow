@@ -31,7 +31,7 @@ function Lohri() {
     <use href="#til" x="78" y="117"/><use href="#til" x="106" y="117"/><use href="#til" x="92" y="94"/>
     <path d="M43 122h99l-15 18H61z" fill="#d82c6e"/><path d="M42 122h101m-82 11h65" stroke="#ffce55" strokeWidth="4"/>
     <g transform="translate(122 117)"><use href="#gajak"/><use href="#gajak" x="-6" y="10"/><use href="#gajak" y="20"/></g>
-    {[ [315,96],[328,100],[341,91],[352,101],[324,86],[339,78],[360,90],[373,98],[368,82],[351,88],[360,74],[327,75],[379,86],[337,104],[362,104],[395,134] ].map(([x,y])=><use key={x} href="#corn" x={x} y={y}/>)}
+    {[ [315,96],[328,100],[341,91],[352,101],[324,86],[339,78],[360,90],[373,98],[368,82],[351,88],[360,74],[327,75],[379,86],[337,104],[362,104],[395,134] ].map(([x,y])=><use key={x+"-"+y} href="#corn" x={x} y={y}/>)}
     <path d="M304 103h84q-6 39-42 39t-42-39" fill="#f54885"/>
     <path d="M315 116l9 9 11-9 11 9 11-9 11 9 10-9M302 105h88" fill="none" stroke="#ffda75" strokeWidth="4"/>
     <use href="#nut" transform="translate(294 137) rotate(-24)"/><use href="#nut" transform="translate(318 147) rotate(12)"/>
