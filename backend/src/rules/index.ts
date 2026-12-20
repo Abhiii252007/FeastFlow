@@ -5,8 +5,8 @@ export const categories = ['Starters', 'Mains', 'Desserts', 'Drinks'] as const s
 const menu = {
   Starters: ['Gobhi pakora', 'Palak pakora', 'Hara bhara kebab', 'Corn soup'],
   Mains: ['Veg biryani', 'Pulao', 'Sarson ka saag with makki roti', 'Undhiyu', 'Dal makhani', 'Rajma chawal'],
-  Desserts: ['Gajar halwa', 'Til ladoo', 'Moong dal halwa', 'Kheer'],
-  Drinks: ['Masala chai', 'Hot chocolate', 'Kesar haldi doodh', 'Kahwa']
+  Desserts: ['Gajar halwa', 'Ras malai', 'Moong dal halwa', 'Kheer'],
+  Drinks: ['Masala chai', 'Hot chocolate', 'Kesar haldi doodh', 'khawa']
 }
 export const dishes = categories.flatMap(category => menu[category].map(name => ({
   category, name, id: category.slice(0,-1).toLowerCase() + '-' + name.toLowerCase().replaceAll(' ', '-')

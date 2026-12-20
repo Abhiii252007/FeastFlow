@@ -26,7 +26,7 @@ One category per dish, a stable dish ID, and one owner per dish per event. A gue
 | --- | --- |
 | Starters | Gobhi pakora, Palak pakora, Hara bhara kebab, Corn soup |
 | Mains | Veg biryani, Pulao, Sarson ka saag with makki roti, Undhiyu, Dal makhani, Rajma chawal |
-| Desserts | Gajar halwa, Til ladoo, Moong dal halwa, Kheer |
+| Desserts | Gajar halwa, Ras malai, Moong dal halwa, Kheer |
 | Drinks | Masala chai, Hot chocolate, Kesar haldi doodh, Kahwa |
 
 ## Required experience
