@@ -173,7 +173,8 @@ function App() {
       <SettingsForm ask={ask} save={(settings,name)=>send({settings,name})}/>
     </section>}
     {board && <>
-      <Banner title={board.settings.title} subtitle="One table, many hands. Pick a dish to bring."/>
+      <Banner title={board.settings.title} subtitle={board.covered ? 'All targets covered' :
+        board.courses.filter(c=>c.shortage>0).map(c=>c.category+' '+c.shortage+' short').join(' · ')}/>
       <div className="layout">
       <div className="side">
       <EventDetails settings={board.settings} url={invite(code)} copy={host?copy:undefined}/>
@@ -189,7 +190,7 @@ function App() {
           </div>
           {host && activeTool==='Offers' && <section><h2>Volunteer offers</h2>
             {!board.backups.length && <p>No offers yet.</p>}
-            {board.backups.map(b=><p key={b.memberId}>{name(b.memberId)} · {b.category} · {b.remaining} available</p>)}
+            {board.backups.map(b=><p className="offer-row" key={b.memberId}><strong>{name(b.memberId)}</strong> · {b.category} · {b.remaining} available</p>)}
           </section>}
           {host && activeTool==='Settings' && <SettingsForm ask={ask} initial={board.settings} save={settings=>send({type:'updateSettings',settings})}/>}
           {activeTool==='Backup' && <section>
@@ -216,9 +217,7 @@ function App() {
       </>}
       </div>
       <div className="board">
-      <div className="board-title"><h2>Dinner menu</h2>
-      {board.covered && <h2 className="covered">All targets covered</h2>}
-      </div>
+      <div className="board-title"><h2>Dinner menu</h2></div>
       {board.courses.map(c=>{
         const options = dishes.filter(d=>d.category===c.category)
         const owner = (id:string)=>board.claims.find(x=>x.dishId===id)
